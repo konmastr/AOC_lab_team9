@@ -55,22 +55,22 @@
 #define MOTOR_VOLTAGE_LIMIT 3.0f // limits the torque: max torque = TORQUE_CONSTANT * this
 #define SENSOR_ALIGN_VOLTAGE 1.0f
 
-#define STORED_ZERO_ELECTRIC_ANGLE NOT_SET // paste the values printed by motor_AS5600
-#define STORED_SENSOR_DIRECTION Direction::UNKNOWN
+#define STORED_ZERO_ELECTRIC_ANGLE 4.65717 // paste the values printed by motor_AS5600
+#define STORED_SENSOR_DIRECTION Direction::CW
 
 // Calibration results (Lab 1)
 
-#define TORQUE_CONSTANT NOT_SET // N*m/V    <- REPLACE
-#define MOTOR_KE NOT_SET        // V*s/rad  <- REPLACE (low-speed Ke)
+#define TORQUE_CONSTANT 0.009340 // N*m/V    <- REPLACE
+#define MOTOR_KE 0.02839        // V*s/rad  <- REPLACE (low-speed Ke)
 #define USE_BACK_EMF_COMP 1     // 1: the torque command includes the back-EMF compensation
 
 // Pendulum parameters (Lab 1)
 
-#define ROD_MASS NOT_SET         // kg   <- REPLACE
-#define POINT_MASS NOT_SET       // kg   <- REPLACE
-#define PENDULUM_LENGTH NOT_SET  // m    <- REPLACE
-#define VISCOUS_FRICTION NOT_SET // N*m*s/rad  <- REPLACE (ring-down)
-#define COULOMB_FRICTION NOT_SET // N*m, tau_c  <- REPLACE (ring-down)
+#define ROD_MASS 0.02         // kg   <- REPLACE
+#define POINT_MASS 0.05       // kg   <- REPLACE
+#define PENDULUM_LENGTH 0.09  // m    <- REPLACE
+#define VISCOUS_FRICTION 1.3147e-05 // N*m*s/rad  <- REPLACE (ring-down)
+#define COULOMB_FRICTION 0.5263e-03 // N*m, tau_c  <- REPLACE (ring-down)
 #define USE_COULOMB_COMP 1       // 1: add tau_c*sign(omega) to the torque (the MPC model has no Coulomb term)
 
 // Control
@@ -97,7 +97,7 @@
                                  // (2 is too slow for an UNO unless the horizon is short: see compareSolvers())
 #define MPC_HORIZON 6            // prediction steps N (1 .. MPC_MAX_N)
 #define MPC_SWEEPS 4             // projected Gauss-Seidel sweeps per control period
-#define MPC_TORQUE_FRACTION 1.0f // the balance torque limit umax is this fraction of the maximum torque (0 < f <= 1)
+#define MPC_TORQUE_FRACTION 0.3f // the balance torque limit umax is this fraction of the maximum torque (0 < f <= 1)
 #define MPC_MAX_N 8              // largest horizon: the size of the arrays of MyMpc (SRAM: 4*(N*N + 3*N) bytes each)
 
 // GIVEN: the discrete LQR of Lab 3. K and P from the discrete algebraic Riccati equation (DARE), iterated as in
