@@ -245,12 +245,69 @@ struct MyMpc
         //   4. Return true.
         // Check: compareSolvers() prints the input of your MPC with 60 sweeps; it must equal the LQR input.
         // Remove the next lines when you are done.
-        (void)P;
-        (void)Q;
-        (void)r;
-        (void)m;
-        (void)Ap;
-        return false; // <- replace
+                // 1. Hessian: upper triangle (j >= i), then mirror. H[i][j] = r*delta_ij + sum_k m[k-1-i]' Qk m[k-1-j]
+        for (int i = 0; i < N; i++)
+        {
+            for (int j = i; j < N; j++)
+            {
+                float h = (i == j) ? r : 0.0f;
+                for (int k = j + 1; k <= N; k++)
+                {
+                    // Qk = Q for k < N, terminal cost P for k = N
+                    float Qk[2][2];
+                    for (int a = 0; a < 2; a++)
+                    {
+                        for (int b = 0; b < 2; b++)
+                        {
+                            Qk[a][b] = (k < N) ? Q[a][b] : P[a][b];
+                        }
+                    }
+                    // v = Qk * m[k-1-j], then h += m[k-1-i] . v
+                    float v[2];
+                    for (int a = 0; a < 2; a++)
+                    {
+                        v[a] = Qk[a][0] * m[k - 1 - j][0] + Qk[a][1] * m[k - 1 - j][1];
+                    }
+                    h += m[k - 1 - i][0] * v[0] + m[k - 1 - i][1] * v[1];
+                }
+                H[i][j] = h;
+                H[j][i] = h; // symmetric
+            }
+        }
+
+        // 2. Gradient matrix: F[j] = sum_k (Ad^k)' Qk m[k-1-j]
+        for (int j = 0; j < N; j++)
+        {
+            F[j][0] = 0.0f;
+            F[j][1] = 0.0f;
+            for (int k = j + 1; k <= N; k++)
+            {
+                float Qk[2][2];
+                for (int a = 0; a < 2; a++)
+                {
+                    for (int b = 0; b < 2; b++)
+                    {
+                        Qk[a][b] = (k < N) ? Q[a][b] : P[a][b];
+                    }
+                }
+                float v[2];
+                for (int a = 0; a < 2; a++)
+                {
+                    v[a] = Qk[a][0] * m[k - 1 - j][0] + Qk[a][1] * m[k - 1 - j][1];
+                }
+                // transpose of Ad^k: column c of Ap[k]
+                for (int c = 0; c < 2; c++)
+                {
+                    F[j][c] += Ap[k][0][c] * v[0] + Ap[k][1][c] * v[1];
+                }
+            }
+        }
+
+        // 3. a new problem starts from an empty plan
+        reset();
+
+        // 4.
+        return true;
     }
 
     void reset(void)
@@ -275,9 +332,35 @@ struct MyMpc
         //      Each update is the exact minimum along u[i], inside the limits. The next updates use the new u[i]
         //      at once (Gauss-Seidel).
         //   4. Return u[0].
-        (void)e;
-        (void)omega;
-        return 0.0f; // <- replace
+                // 1. warm start: shift the previous plan by one step (u[N-1] stays)
+        for (int i = 0; i < N - 1; i++)
+        {
+            u[i] = u[i + 1];
+        }
+
+        // 2. gradient for the measured state: g = F * [e, omega]
+        float g[MPC_MAX_N];
+        for (int i = 0; i < N; i++)
+        {
+            g[i] = F[i][0] * e + F[i][1] * omega;
+        }
+
+        // 3. projected Gauss-Seidel sweeps
+        for (int s = 0; s < sweeps; s++)
+        {
+            for (int i = 0; i < N; i++)
+            {
+                float res = g[i]; // r_i = g_i + sum_j H[i][j] u[j]
+                for (int j = 0; j < N; j++)
+                {
+                    res += H[i][j] * u[j];
+                }
+                u[i] = pendulum_clamp(u[i] - res / H[i][i], -umax, umax);
+            }
+        }
+
+        // 4. apply only the first input
+        return u[0];
     }
 };
 
